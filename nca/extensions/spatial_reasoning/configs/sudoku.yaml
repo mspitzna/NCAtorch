@@ -3,7 +3,7 @@
 # Default perception: aNCA with H=3 DCNv2 heads. Swap in a commented block for
 # the baselines; everything else stays fixed across perception variants.
 
-SEED: 42                     # Use 42..45 for the four reported training runs
+SEED: -1                    
 DEVICE: "cuda"
 
 LOGGING:
@@ -22,7 +22,9 @@ MODEL:
   FIRE_RATE: 1.0             # Every cell updates every step
   LIVING_MASK: false
   CLAMP_OUTPUT: true
-  PERCEPTIONS:               # aNCA: 3 DCNv2 heads (165k parameters)
+  # The August checkpoints used DCNv2 with a one-cell circular padding border.
+  # anca_deform additionally wraps displaced samples beyond that border.
+  PERCEPTIONS:
     - {MODE: "anca_deform", KERNEL_SIZE: 3, OUT_CHANNEL: 128}
     - {MODE: "anca_deform", KERNEL_SIZE: 3, OUT_CHANNEL: 128}
     - {MODE: "anca_deform", KERNEL_SIZE: 3, OUT_CHANNEL: 128}
@@ -51,20 +53,20 @@ MODEL:
 TRAINING:
   TRAINER_TYPE: "spatial_reasoning"
   BATCH_SIZE: 128
-  STEPS: 10000
+  STEPS: 100000
   LEARNING_RATE: 0.0004      # AdamW
   LR_SCHEDULE_MODE: "wsd"    # 1000 warmup steps, stable, then cosine decay over the last 40% to 0
   WARMUP_STEPS: 1000
   WSD_DECAY_RATIO: 0.4
   WSD_MIN_LR_RATIO: 0.0
   GRADIENT_CLIPPING_NORM: 1.0
-  ITER_N_MIN: 18             # Rollout length T ~ U[18, 24]
-  ITER_N_MAX: 24
+  ITER_N_MIN: 18
+  ITER_N_MAX: 23             # Inclusive here. The original trainer sampled 18 <= T < 24.
   MIXED_PRECISION: true
 
 DATASET:
   NAME: "sudoku"
-  NUM_WORKERS: 8
+  NUM_WORKERS: 12
   DROP_LAST_BATCH: true
 
 PATTERN_POOL:
